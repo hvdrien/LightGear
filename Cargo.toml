@@ -1,0 +1,26 @@
+[package]
+name = "lightgear"
+version = "0.1.0"
+edition = "2021"
+description = "Tiny native Windows 11 tray app for Razer mice and Logitech keyboards: battery, DPI, lighting, per-game profiles. No vendor suite needed."
+license = "GPL-3.0-or-later"
+readme = "README.md"
+keywords = ["razer", "logitech", "hidpp", "tray", "windows"]
+categories = ["hardware-support"]
+publish = false
+
+# No dependencies on purpose: everything is plain Win32 / GDI+ / HID.
+[dependencies]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[lints.clippy]
+# Win32 type names (GUID, HANDLE, OVERLAPPED…) and FFI signatures are kept as in the SDK.
+upper_case_acronyms = "allow"
+too_many_arguments = "allow"
+needless_range_loop = "allow"

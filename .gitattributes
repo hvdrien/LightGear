@@ -1,0 +1,10 @@
+# Normalise line endings in the repository; check out with the platform's native ones.
+* text=auto
+
+*.rs   text diff=rust
+*.md   text diff=markdown
+*.toml text
+*.yml  text
+
+*.png  binary
+*.ico  binary

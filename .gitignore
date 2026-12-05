@@ -1,0 +1,13 @@
+/target/
+
+# Offscreen renders and benchmarks from the developer flags
+*.bmp
+*.log
+bench*.txt
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini

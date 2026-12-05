@@ -1,0 +1,34 @@
+name: Device report
+description: Tell us how LightGear works with a mouse or keyboard that isn't on the tested list
+labels: [device]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Device and connection
+      placeholder: "e.g. Razer DeathAdder V3 Pro (dongle)"
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: What works?
+      options:
+        - Everything I tried
+        - Detected, but some features are missing or wrong
+        - Not detected
+    validations:
+      required: true
+  - type: textarea
+    id: probe
+    attributes:
+      label: Probe output
+      description: |
+        Quit LightGear and the vendor software, then run the read-only probe from a clone of the repository and paste its output:
+        `cargo run --release --example logi_probe` (Logitech) or `cargo run --release --example razer_ledprobe` (Razer).
+      render: text
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything else (what is missing, what looks wrong).

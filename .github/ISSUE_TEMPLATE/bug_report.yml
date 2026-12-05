@@ -1,0 +1,36 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what you got instead.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device(s) and connection
+      placeholder: "e.g. Razer Viper V3 HyperSpeed (dongle), Logitech G915 TKL (LIGHTSPEED receiver)"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LightGear version
+      placeholder: "e.g. 0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "e.g. Windows 11 24H2"
+  - type: checkboxes
+    id: vendor
+    attributes:
+      label: Vendor software
+      options:
+        - label: Razer Synapse and Logitech G HUB are not running
