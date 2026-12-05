@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-05
+
 ### Changed
 - New application icon, with every size from 16 to 256 px so it stays sharp in Explorer and the Start menu.
 
@@ -30,5 +32,6 @@ First public version.
 - Interface in English, or in French when Windows is.
 - Application icon, version information and manifest embedded in the executable.
 
-[Unreleased]: ../../compare/v0.1.0...HEAD
+[Unreleased]: ../../compare/v0.1.1...HEAD
+[0.1.1]: ../../compare/v0.1.0...v0.1.1
 [0.1.0]: ../../releases/tag/v0.1.0
