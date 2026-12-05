@@ -121,7 +121,7 @@ pub fn enumerate() -> Vec<HidInfo> {
             if SetupDiGetDeviceInterfaceDetailW(set, &mut d, buf.as_mut_ptr(), req, std::ptr::null_mut(), std::ptr::null_mut()) == 0 {
                 continue;
             }
-            let wide: Vec<u16> = buf[4..].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|&c| c != 0).collect();
+            let wide: Vec<u16> = buf[4..].as_chunks::<2>().0.iter().map(|&c| u16::from_le_bytes(c)).take_while(|&c| c != 0).collect();
             let path_str = String::from_utf16_lossy(&wide);
             if !path_str.to_ascii_lowercase().contains("vid_1532") {
                 continue;

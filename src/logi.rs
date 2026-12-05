@@ -169,7 +169,7 @@ fn long_collections() -> Vec<(Vec<u16>, u16)> {
             if SetupDiGetDeviceInterfaceDetailW(set, &mut d, b.as_mut_ptr(), req, std::ptr::null_mut(), std::ptr::null_mut()) == 0 {
                 continue;
             }
-            let mut w: Vec<u16> = b[4..].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|&c| c != 0).collect();
+            let mut w: Vec<u16> = b[4..].as_chunks::<2>().0.iter().map(|&c| u16::from_le_bytes(c)).take_while(|&c| c != 0).collect();
             if !String::from_utf16_lossy(&w).to_ascii_lowercase().contains("vid_046d") {
                 continue;
             }
