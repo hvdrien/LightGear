@@ -1,4 +1,4 @@
-# LightGear
+![LightGear](docs/images/header.png)
 
 **Une petite application native Windows 11, dans la zone de notification, pour ta souris et ton clavier gaming, sans logiciel constructeur.**
 

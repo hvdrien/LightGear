@@ -1,4 +1,4 @@
-# LightGear
+![LightGear](docs/images/header.png)
 
 **A tiny, native Windows 11 tray app for your gaming mouse and keyboard, with no vendor suite needed.**
 
