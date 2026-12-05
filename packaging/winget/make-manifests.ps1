@@ -13,7 +13,7 @@
 #>
 param(
     [Parameter(Mandatory)] [string] $Version,
-    [string] $Repo = "hvdrien/lightgear",
+    [string] $Repo = "hvdrien/LightGear",
     [string] $Publisher = "hvdrien"
 )
 
