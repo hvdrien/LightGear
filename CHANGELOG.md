@@ -4,6 +4,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+- New application icon, with every size from 16 to 256 px so it stays sharp in Explorer and the Start menu.
+
 ## [0.1.0] - 2026-12-05
 
 First public version.
