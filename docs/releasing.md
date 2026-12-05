@@ -6,8 +6,9 @@ Checklist for maintainers.
 
 1. Bump `version` in `Cargo.toml`, then run `cargo build --release` so `Cargo.lock` follows.
 2. In `CHANGELOG.md`, rename *Unreleased* to the new version with today's date, and update the links at the bottom. The release notes are taken from this section.
-3. Check locally:
+3. Check locally, with the same Rust as CI (the latest stable: a new Clippy can add lints):
    ```powershell
+   rustup update stable
    cargo fmt --check
    cargo clippy --release --all-targets --locked -- -D warnings
    cargo build --release --locked
