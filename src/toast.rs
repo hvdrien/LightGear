@@ -230,11 +230,11 @@ fn draw(a: &App, c: &mut Canvas) {
     // Battery glyph (Fluent "Battery0..9") in the warning colour.
     let glyph = char::from_u32(0xE850 + (ts.percent as u32 / 10).min(9)).unwrap_or('\u{E850}').to_string();
     c.text(&glyph, 16.0, 44.0, 36.0, 40.0, &f.icon_large, ts.color, CENTER);
-    // Title "Batterie faible · 18 %", then device name and advice.
+    // Title "Low battery · 18%", then device name and advice.
     let tw = c.measure(&ts.title, &f.strong);
     c.text(&ts.title, 64.0, 38.0, tw + 1.0, 22.0, &f.strong, t.text1, NEAR);
     c.text("·", 64.0 + tw, 38.0, 16.0, 22.0, &f.body, t.text3, CENTER);
-    c.text(&format!("{} %", ts.percent), 64.0 + tw + 16.0, 38.0, 60.0, 22.0, &f.strong, ts.color, NEAR);
+    c.text(&crate::i18n::pct(ts.percent), 64.0 + tw + 16.0, 38.0, 60.0, 22.0, &f.strong, ts.color, NEAR);
     c.text(&ts.line1, 64.0, 60.0, W - 64.0 - 16.0, 20.0, &f.body, t.text2, NEAR);
     c.text(&ts.line2, 64.0, 79.0, W - 64.0 - 16.0, 20.0, &f.body, t.text2, NEAR);
 }

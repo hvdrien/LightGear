@@ -2,13 +2,13 @@
 
 **Une petite application native Windows 11, dans la zone de notification, pour ta souris et ton clavier gaming, sans logiciel constructeur.**
 
-LightGear remplace Razer Synapse et Logitech G HUB au quotidien : batterie, DPI, fréquence d'interrogation, mise en veille, éclairage du clavier et profils d'éclairage par jeu. C'est un seul exécutable de 300 Ko, qui utilise environ 3 Mo de mémoire et aucun processeur au repos. Il n'installe aucun service, ne demande aucun compte et ne fait aucune connexion réseau.
+LightGear remplace Razer Synapse et Logitech G HUB au quotidien : batterie, DPI, fréquence d'interrogation, mise en veille, éclairage du clavier et profils d'éclairage par jeu. C'est un seul exécutable de 350 Ko, qui utilise environ 3 Mo de mémoire et aucun processeur au repos. Il n'installe aucun service, ne demande aucun compte et ne fait aucune connexion réseau.
 
 ![Panneaux LightGear : souris (gauche) et clavier (droite)](docs/images/flyout-dark.png)
 
 [English version](README.md)
 
-> **État :** jeune projet (0.x). Testé sur une souris Razer et un clavier Logitech (voir [Matériel pris en charge](#matériel-pris-en-charge)). L'interface est en français, une traduction anglaise est prévue.
+> **État :** jeune projet (0.x). Testé sur une souris Razer et un clavier Logitech (voir [Matériel pris en charge](#matériel-pris-en-charge)). L'interface est en français quand Windows l'est, en anglais sinon.
 
 ## Fonctionnalités
 
@@ -46,9 +46,11 @@ La détection est générique : toute souris Razer qui utilise le protocole Raze
 2. Télécharge `lightgear.exe` depuis la [dernière version](../../releases/latest).
 3. Place-le dans un dossier à toi, par exemple `%LOCALAPPDATA%\Programs\LightGear\`, puis lance-le.
 
-Au premier lancement, LightGear s'ajoute au démarrage de Windows. Pour le désinstaller : décoche *Lancer au démarrage* dans le menu, quitte, puis supprime l'exécutable et `%APPDATA%\LightGear\`.
+Au premier lancement, LightGear s'ajoute au démarrage de Windows. Ses réglages sont dans `%APPDATA%\LightGear\config.txt`.
 
-> L'exécutable n'est pas encore signé : Windows SmartScreen peut afficher un avertissement au premier lancement.
+**Désinstaller :** clic droit sur l'une des icônes → *Désinstaller…*. Cela retire le lancement au démarrage, les réglages et, si l'exécutable est dans `%LOCALAPPDATA%\Programs\LightGear\`, le programme lui-même. Le clavier reprend son éclairage intégré.
+
+> **Windows SmartScreen.** L'exécutable n'est pas encore signé : au premier lancement, Windows peut afficher *Windows a protégé votre ordinateur*. Clique sur *Informations complémentaires* → *Exécuter quand même*. Chaque version indique l'empreinte SHA-256 du fichier pour le vérifier (`Get-FileHash lightgear.exe`).
 
 ## Ce que tu perds par rapport aux logiciels constructeurs
 

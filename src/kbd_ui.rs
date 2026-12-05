@@ -2,6 +2,7 @@
 //! profile logic (which profile is shown on the keyboard, which one the panel edits).
 
 use crate::gfx::{Canvas, CENTER, NEAR};
+use crate::i18n::{tr, tx, Tr};
 use crate::kworker::{KCmd, KEvent};
 use crate::profiles::{self, Kind, Profile, KINDS, KIND_LABELS, SPEEDS, SPEED_LABELS, SWATCHES};
 use crate::win::*;
@@ -14,7 +15,7 @@ const ROW_H: f32 = 32.0;
 const KIND_Y: f32 = 108.0;
 const DETAIL_Y: f32 = 152.0;
 pub const K_TOGGLE_Y0: f32 = 204.0;
-pub const K_TOGGLE_LABELS: [&str; 2] = ["Profils automatiques", "Économie d'énergie"];
+pub const K_TOGGLE_LABELS: [Tr; 2] = [("Automatic profiles", "Profils automatiques"), ("Power saving", "Économie d'énergie")];
 const LABEL_W: f32 = 116.0;
 const G_CHEV_DOWN: &str = "\u{E70D}";
 const G_ADD: &str = "\u{E710}";
@@ -27,6 +28,7 @@ const ID_TPOWER: usize = 481;
 const ID_TSTART: usize = 482;
 const ID_TREFRESH: usize = 483;
 const ID_TQUIT: usize = 484;
+const ID_TUNINST: usize = 485;
 const ID_PROF_NEW: usize = 490;
 const ID_PROF_DEL: usize = 491;
 
@@ -103,7 +105,7 @@ pub fn draw(a: &App, c: &mut Canvas) {
     let look = a.kedit_look();
 
     // Profile picker (WinUI ComboBox look)
-    c.text("Profil", PADX, PROFILE_Y, LABEL_W, ROW_H, &f.body, t.text1, NEAR);
+    c.text(tx("Profile", "Profil"), PADX, PROFILE_Y, LABEL_W, ROW_H, &f.body, t.text1, NEAR);
     let r = profile_rect();
     let hov = a.hover == Hit::KProfile;
     c.fill_round(
@@ -126,13 +128,13 @@ pub fn draw(a: &App, c: &mut Canvas) {
     c.text(&p.name, r.0 + 11.0, r.1, r.2 - 40.0, r.3, &f.body, t.text1, NEAR);
     if auto {
         let nw = c.measure(&p.name, &f.body).min(r.2 - 90.0);
-        c.text("· actif", r.0 + 11.0 + nw + 4.0, r.1, 50.0, r.3, &f.body, t.text3, NEAR);
+        c.text(tx("· active", "· actif"), r.0 + 11.0 + nw + 4.0, r.1, 50.0, r.3, &f.body, t.text3, NEAR);
     }
     c.text(G_CHEV_DOWN, r.0 + r.2 - 32.0, r.1, 24.0, r.3, &f.icon_small, t.text2, CENTER);
 
     // Effect
     for i in 0..4 {
-        draw_button(a, c, kind_rect(i), KIND_LABELS[i], KINDS[i] == look.kind, Hit::KKind(i), true);
+        draw_button(a, c, kind_rect(i), tr(KIND_LABELS[i]), KINDS[i] == look.kind, Hit::KKind(i), true);
     }
 
     // Colour swatches or speed
@@ -159,13 +161,22 @@ pub fn draw(a: &App, c: &mut Canvas) {
             }
         }
         Kind::Cycle | Kind::Wave => {
-            c.text("Vitesse", PADX, DETAIL_Y, LABEL_W, ROW_H, &f.body, t.text1, NEAR);
+            c.text(tx("Speed", "Vitesse"), PADX, DETAIL_Y, LABEL_W, ROW_H, &f.body, t.text1, NEAR);
             for i in 0..3 {
-                draw_button(a, c, speed_rect(i), SPEED_LABELS[i], SPEEDS[i] == look.speed, Hit::KSpeed(i), true);
+                draw_button(a, c, speed_rect(i), tr(SPEED_LABELS[i]), SPEEDS[i] == look.speed, Hit::KSpeed(i), true);
             }
         }
         Kind::Off => {
-            c.text("Éclairage éteint pour ce profil", PADX, DETAIL_Y, W - 2.0 * PADX, ROW_H, &f.body, t.text3, NEAR);
+            c.text(
+                tx("Lighting off for this profile", "Éclairage éteint pour ce profil"),
+                PADX,
+                DETAIL_Y,
+                W - 2.0 * PADX,
+                ROW_H,
+                &f.body,
+                t.text3,
+                NEAR,
+            );
         }
     }
 }
@@ -216,16 +227,16 @@ impl App {
     pub fn check_low_battery_kbd(&mut self) {
         let Some(b) = self.kbattery else { return };
         if let Some(level) = crate::low_level_crossed(&mut self.klow_level, b, self.kcharging, self.konline) {
-            let (title, tail, color) = crate::low_texts(level, "Pense à le recharger");
+            let (title, tail, color) = crate::low_texts(level);
             let name = self.kname.clone();
-            self.toast_show(View::Kbd, &name, title, &tail, b, color, level >= 3);
+            self.toast_show(View::Kbd, &name, title, tail, b, color, level >= 3);
         }
     }
 
     /// The foreground window changed (None = one of ours or unknown).
     pub fn on_foreground(&mut self, path: Option<String>) {
         let Some(path) = path else { return };
-        // The desktop / taskbar count as "Bureau" but are not a program to make a profile for.
+        // The desktop / taskbar count as the fallback profile but are not a program to make a profile for.
         let shell = path.ends_with("\\explorer.exe");
         self.last_app = if shell { None } else { Some(path.clone()) };
         if !self.kauto {
@@ -320,21 +331,32 @@ impl App {
                 AppendMenuW(sub, 0, ID_TPROF + i, wide(&p.name).as_ptr());
             }
             CheckMenuRadioItem(sub, ID_TPROF as u32, (ID_TPROF + self.profiles.len() - 1) as u32, (ID_TPROF + self.kshown) as u32, 0);
-            AppendMenuW(m, MF_POPUP, sub as usize, wide("Profil").as_ptr());
+            AppendMenuW(m, MF_POPUP, sub as usize, wide(tx("Profile", "Profil")).as_ptr());
             let sub = CreatePopupMenu();
             for (i, l) in KIND_LABELS.iter().enumerate() {
-                AppendMenuW(sub, 0, ID_TKIND + i, wide(l).as_ptr());
+                AppendMenuW(sub, 0, ID_TKIND + i, wide(tr(*l)).as_ptr());
             }
             let cur = KINDS.iter().position(|&k| k == self.profiles[self.kshown].look.kind).unwrap_or(0);
             CheckMenuRadioItem(sub, ID_TKIND as u32, (ID_TKIND + 3) as u32, (ID_TKIND + cur) as u32, 0);
-            AppendMenuW(m, MF_POPUP, sub as usize, wide(&format!("Effet ({})", self.profiles[self.kshown].name)).as_ptr());
+            AppendMenuW(
+                m,
+                MF_POPUP,
+                sub as usize,
+                wide(&format!("{} ({})", tx("Effect", "Effet"), self.profiles[self.kshown].name)).as_ptr(),
+            );
             AppendMenuW(m, MF_SEPARATOR, 0, null());
-            AppendMenuW(m, if self.kauto { MF_CHECKED } else { 0 }, ID_TAUTO, wide(K_TOGGLE_LABELS[0]).as_ptr());
-            AppendMenuW(m, if self.kpower { MF_CHECKED } else { 0 }, ID_TPOWER, wide(K_TOGGLE_LABELS[1]).as_ptr());
-            AppendMenuW(m, if crate::autostart_enabled() { MF_CHECKED } else { 0 }, ID_TSTART, wide("Lancer au démarrage").as_ptr());
+            AppendMenuW(m, if self.kauto { MF_CHECKED } else { 0 }, ID_TAUTO, wide(tr(K_TOGGLE_LABELS[0])).as_ptr());
+            AppendMenuW(m, if self.kpower { MF_CHECKED } else { 0 }, ID_TPOWER, wide(tr(K_TOGGLE_LABELS[1])).as_ptr());
+            AppendMenuW(
+                m,
+                if crate::autostart_enabled() { MF_CHECKED } else { 0 },
+                ID_TSTART,
+                wide(tx("Start with Windows", "Lancer au démarrage")).as_ptr(),
+            );
             AppendMenuW(m, MF_SEPARATOR, 0, null());
-            AppendMenuW(m, 0, ID_TREFRESH, wide("Actualiser").as_ptr());
-            AppendMenuW(m, 0, ID_TQUIT, wide("Quitter").as_ptr());
+            AppendMenuW(m, 0, ID_TREFRESH, wide(tx("Refresh", "Actualiser")).as_ptr());
+            AppendMenuW(m, 0, ID_TUNINST, wide(tx("Uninstall…", "Désinstaller…")).as_ptr());
+            AppendMenuW(m, 0, ID_TQUIT, wide(tx("Quit", "Quitter")).as_ptr());
             let mut pt = POINT { x: 0, y: 0 };
             GetCursorPos(&mut pt);
             SetForegroundWindow(self.hwnd);
@@ -346,6 +368,7 @@ impl App {
                 ID_TPOWER => self.k_toggle(1),
                 ID_TSTART => crate::set_autostart(!crate::autostart_enabled()),
                 ID_TREFRESH => self.kbd_send(KCmd::Refresh),
+                ID_TUNINST => crate::uninstall::run(self.hwnd),
                 ID_TQUIT => {
                     DestroyWindow(self.hwnd);
                 }
@@ -377,11 +400,26 @@ impl App {
             let new_for =
                 self.last_app.as_ref().filter(|p| profiles::matching(&self.profiles, p) == 0).map(|p| profiles::program_profile(p));
             match &new_for {
-                Some((name, _)) => AppendMenuW(m, 0, ID_PROF_NEW, wide(&format!("Nouveau profil pour « {} »", name)).as_ptr()),
-                None => AppendMenuW(m, MF_GRAYED, 0, wide("Nouveau profil : lance d'abord le jeu").as_ptr()),
+                Some((name, _)) => AppendMenuW(
+                    m,
+                    0,
+                    ID_PROF_NEW,
+                    wide(&format!("{}{}{}", tx("New profile for “", "Nouveau profil pour « "), name, tx("”", " »"))).as_ptr(),
+                ),
+                None => AppendMenuW(
+                    m,
+                    MF_GRAYED,
+                    0,
+                    wide(tx("New profile: launch the game first", "Nouveau profil : lance d'abord le jeu")).as_ptr(),
+                ),
             };
             if self.kedit != 0 {
-                AppendMenuW(m, 0, ID_PROF_DEL, wide(&format!("Supprimer « {} »", self.profiles[self.kedit].name)).as_ptr());
+                AppendMenuW(
+                    m,
+                    0,
+                    ID_PROF_DEL,
+                    wide(&format!("{}{}{}", tx("Delete “", "Supprimer « "), self.profiles[self.kedit].name, tx("”", " »"))).as_ptr(),
+                );
             }
             let r = profile_rect();
             let mut pt = POINT { x: self.px(r.0), y: self.px(r.1 + r.3 + 2.0) };

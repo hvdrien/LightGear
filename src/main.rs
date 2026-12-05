@@ -2,16 +2,19 @@
 #![allow(non_snake_case, clippy::missing_safety_doc, clashing_extern_declarations)]
 
 mod gfx;
+mod i18n;
 mod kbd_ui;
 mod kworker;
 mod logi;
 mod profiles;
 mod razer;
 mod toast;
+mod uninstall;
 mod win;
 mod worker;
 
 use gfx::{Canvas, Font, CENTER, FAR, NEAR};
+use i18n::{pct, tr, tx, Tr};
 use kworker::{KCmd, KEvent, WM_KDEV};
 use std::ptr::{null, null_mut};
 use win::*;
@@ -61,11 +64,15 @@ const SETTING_Y0: f32 = 144.0; // polling / sleep rows
 const SETTING_H: f32 = 32.0;
 const SETTING_GAP: f32 = 8.0;
 const SETTING_X0: f32 = PADX + 116.0;
-const SETTING_LABELS: [&str; 2] = ["Fréquence (Hz)", "Veille (min)"];
+const SETTING_LABELS: [Tr; 2] = [("Polling (Hz)", "Fréquence (Hz)"), ("Sleep (min)", "Veille (min)")];
 const TOGGLE_Y0: f32 = SETTING_Y0 + 2.0 * SETTING_H + SETTING_GAP + 12.0;
 const TOGGLE_H: f32 = 40.0;
 const CHEVRON: (f32, f32, f32) = (W - 12.0 - 32.0, (HEADER_H - 32.0) / 2.0, 32.0);
-const TOGGLE_LABELS: [&str; 3] = ["Bloquer le bouton DPI", "Pourcentage coloré dans la barre", "Lancer au démarrage"];
+const TOGGLE_LABELS: [Tr; 3] = [
+    ("Lock the DPI button", "Bloquer le bouton DPI"),
+    ("Battery % as tray icon", "Pourcentage coloré dans la barre"),
+    ("Start with Windows", "Lancer au démarrage"),
+];
 
 // ---------------------------------------------------------------- theme (WinUI 3 color tokens)
 
@@ -370,6 +377,9 @@ fn load_config(a: &mut App) -> bool {
 }
 
 pub(crate) fn save_config(a: &App) {
+    if uninstall::done() {
+        return;
+    }
     let p = config_path();
     let _ = std::fs::create_dir_all(p.parent().unwrap());
     let stages: Vec<String> = a.saved_stages.iter().map(|(x, y)| format!("{x}x{y}")).collect();
@@ -424,7 +434,7 @@ fn set_autostart(on: bool) {
 fn device_name(pid: u16) -> &'static str {
     match pid {
         0x00B8 | 0x00B9 => "Viper V3 HyperSpeed",
-        _ => "Souris Razer",
+        _ => tx("Razer mouse", "Souris Razer"),
     }
 }
 
@@ -509,12 +519,16 @@ impl App {
         let Some(b) = self.battery else { return };
         if let Some(level) = low_level_crossed(&mut self.low_level, b, self.charging, self.online) {
             let (title, tail, color) = match level {
-                1 => ("Batterie faible", "Pense à prévoir une pile.".to_string(), C_ORANGE),
-                2 => ("Batterie très faible", "Pense à changer la pile bientôt.".to_string(), C_RED),
-                _ => ("Pile presque vide", "Change la pile maintenant.".to_string(), C_RED),
+                1 => (tx("Low battery", "Batterie faible"), tx("Keep a spare battery at hand.", "Pense à prévoir une pile."), C_ORANGE),
+                2 => (
+                    tx("Very low battery", "Batterie très faible"),
+                    tx("Change the battery soon.", "Pense à changer la pile bientôt."),
+                    C_RED,
+                ),
+                _ => (tx("Battery almost empty", "Pile presque vide"), tx("Change the battery now.", "Change la pile maintenant."), C_RED),
             };
             let name = self.name.clone();
-            self.toast_show(View::Mouse, &name, title, &tail, b, color, level >= LOW_LEVELS.len());
+            self.toast_show(View::Mouse, &name, title, tail, b, color, level >= LOW_LEVELS.len());
         }
     }
 
@@ -665,10 +679,10 @@ impl App {
 
     fn kstatus_line(&self) -> String {
         match (self.kbattery, self.konline, self.kconnected) {
-            (_, _, false) => "Clavier introuvable".to_string(),
-            (Some(b), true, _) => format!("Batterie : {} %{}", b, if self.kcharging { " (en charge)" } else { "" }),
-            (Some(b), false, _) => format!("Batterie : {} % (éteint)", b),
-            (None, _, _) => "Éteint".to_string(),
+            (_, _, false) => tx("Keyboard not found", "Clavier introuvable").to_string(),
+            (Some(b), true, _) => battery_line(b, if self.kcharging { tx(" (charging)", " (en charge)") } else { "" }),
+            (Some(b), false, _) => battery_line(b, tx(" (off)", " (éteint)")),
+            (None, _, _) => tx("Off", "Éteint").to_string(),
         }
     }
 
@@ -688,7 +702,7 @@ impl App {
         let mut nd = self.nid();
         nd.uFlags |= NIF_ICON | NIF_TIP;
         nd.hIcon = new_icon;
-        let tip = format!("{}\n{}\nDPI : {}", self.name, self.status_line(), self.dpi);
+        let tip = format!("{}\n{}\n{}{}", self.name, self.status_line(), tx("DPI: ", "DPI : "), self.dpi);
         copy_wstr(&mut nd.szTip, &tip);
         unsafe {
             Shell_NotifyIconW(NIM_MODIFY, &nd);
@@ -702,10 +716,10 @@ impl App {
 
     fn status_line(&self) -> String {
         match (self.battery, self.online, self.connected) {
-            (_, _, false) => "Souris introuvable".to_string(),
-            (Some(b), true, _) => format!("Batterie : {} %{}", b, if self.charging { " (en charge)" } else { "" }),
-            (Some(b), false, _) => format!("Batterie : {} % (veille)", b),
-            (None, _, _) => "En veille".to_string(),
+            (_, _, false) => tx("Mouse not found", "Souris introuvable").to_string(),
+            (Some(b), true, _) => battery_line(b, if self.charging { tx(" (charging)", " (en charge)") } else { "" }),
+            (Some(b), false, _) => battery_line(b, tx(" (asleep)", " (veille)")),
+            (None, _, _) => tx("Asleep", "En veille").to_string(),
         }
     }
 
@@ -1082,11 +1096,11 @@ fn draw(a: &App, c: &mut Canvas) {
     match (present, battery) {
         // Dimmed when the device is asleep / switched off / out of range.
         (true, Some(b)) => {
-            let txt = format!("{} %", b);
+            let txt = pct(b);
             c.text(&txt, x + dw, 0.0, 60.0, HEADER_H, &f.body, if online { t.text2 } else { t.text3 }, NEAR);
             if charging {
                 let tw = c.measure(&txt, &f.body);
-                c.text("· en charge", x + dw + tw + 6.0, 0.0, 90.0, HEADER_H, &f.body, t.text3, NEAR);
+                c.text(tx("· charging", "· en charge"), x + dw + tw + 6.0, 0.0, 90.0, HEADER_H, &f.body, t.text3, NEAR);
             }
         }
         // Not found (or no reading yet): crossed-out battery instead of text.
@@ -1098,7 +1112,7 @@ fn draw(a: &App, c: &mut Canvas) {
     if a.view == View::Kbd {
         kbd_ui::draw(a, c);
         for i in 0..2 {
-            draw_toggle(a, c, kbd_ui::toggle_y(i), kbd_ui::K_TOGGLE_LABELS[i], i);
+            draw_toggle(a, c, kbd_ui::toggle_y(i), tr(kbd_ui::K_TOGGLE_LABELS[i]), i);
         }
         return;
     }
@@ -1122,7 +1136,7 @@ fn draw(a: &App, c: &mut Canvas) {
     for row in 0..2 {
         let y = SETTING_Y0 + row as f32 * (SETTING_H + SETTING_GAP);
         let known = if row == 0 { a.poll.is_some() } else { a.idle.is_some() };
-        c.text(SETTING_LABELS[row], PADX, y, SETTING_X0 - PADX, SETTING_H, &f.body, if known { t.text1 } else { t.text3 }, NEAR);
+        c.text(tr(SETTING_LABELS[row]), PADX, y, SETTING_X0 - PADX, SETTING_H, &f.body, if known { t.text1 } else { t.text3 }, NEAR);
         if row == 0 {
             for (i, r) in POLL_RATES.iter().enumerate() {
                 let rect = setting_rect(0, i, POLL_RATES.len());
@@ -1138,7 +1152,7 @@ fn draw(a: &App, c: &mut Canvas) {
 
     // Toggle rows (WinUI ToggleSwitch)
     for i in 0..3 {
-        draw_toggle(a, c, toggle_row_y(i), TOGGLE_LABELS[i], i);
+        draw_toggle(a, c, toggle_row_y(i), tr(TOGGLE_LABELS[i]), i);
     }
 }
 
@@ -1293,6 +1307,7 @@ fn hide_popup(a: &mut App) {
 const ID_LOCK: usize = 10;
 const ID_AUTOSTART: usize = 11;
 const ID_REFRESH: usize = 12;
+const ID_UNINSTALL: usize = 16;
 /// Low-battery notification thresholds (%), most lenient first.
 const LOW_LEVELS: [u8; 3] = [20, 10, 5];
 const LOW_REARM: u8 = 25;
@@ -1311,12 +1326,17 @@ pub(crate) fn low_level_crossed(seen: &mut usize, b: u8, charging: bool, online:
 }
 
 /// Alert texts for a rechargeable device.
-pub(crate) fn low_texts(level: usize, advice: &str) -> (&'static str, String, u32) {
+pub(crate) fn low_texts(level: usize) -> (&'static str, &'static str, u32) {
     match level {
-        1 => ("Batterie faible", format!("{}.", advice), C_ORANGE),
-        2 => ("Batterie très faible", format!("{} bientôt.", advice), C_RED),
-        _ => ("Batterie presque vide", format!("{} maintenant.", advice), C_RED),
+        1 => (tx("Low battery", "Batterie faible"), tx("Remember to charge it.", "Pense à le recharger."), C_ORANGE),
+        2 => (tx("Very low battery", "Batterie très faible"), tx("Charge it soon.", "Pense à le recharger bientôt."), C_RED),
+        _ => (tx("Battery almost empty", "Batterie presque vide"), tx("Charge it now.", "Pense à le recharger maintenant."), C_RED),
     }
+}
+
+/// "Battery: 35% (charging)".
+fn battery_line(b: u8, tail: &str) -> String {
+    format!("{}{}{}", tx("Battery: ", "Batterie : "), pct(b), tail)
 }
 const ID_QUIT: usize = 13;
 const ID_ICON: usize = 14;
@@ -1354,21 +1374,29 @@ fn show_menu(hwnd: H, at: Option<POINT>, full: bool) {
             let (poll, idle) = if a.online { (a.poll, a.idle) } else { (None, None) };
             let on = poll.is_some();
             let labels: Vec<String> = POLL_RATES.iter().map(|r| format!("{} Hz", r)).collect();
-            radio_submenu(m, "Fréquence d'interrogation", ID_POLL, &labels, poll.and_then(|p| POLL_RATES.iter().position(|&r| r == p)), on);
+            radio_submenu(
+                m,
+                tx("Polling rate", "Fréquence d'interrogation"),
+                ID_POLL,
+                &labels,
+                poll.and_then(|p| POLL_RATES.iter().position(|&r| r == p)),
+                on,
+            );
             let labels: Vec<String> = IDLE_MIN.iter().map(|n| format!("{} min", n)).collect();
             let cur = idle.map(|s| IDLE_MIN.iter().enumerate().min_by_key(|(_, &n)| (n as i32 * 60 - s as i32).abs()).unwrap().0);
-            radio_submenu(m, "Mise en veille après", ID_IDLE, &labels, cur, idle.is_some());
+            radio_submenu(m, tx("Sleep after", "Mise en veille après"), ID_IDLE, &labels, cur, idle.is_some());
             AppendMenuW(m, MF_SEPARATOR, 0, null());
-            AppendMenuW(m, if a.locked { MF_CHECKED } else { 0 }, ID_LOCK, wide(TOGGLE_LABELS[0]).as_ptr());
-            AppendMenuW(m, if a.icon_percent { MF_CHECKED } else { 0 }, ID_ICON, wide(TOGGLE_LABELS[1]).as_ptr());
+            AppendMenuW(m, if a.locked { MF_CHECKED } else { 0 }, ID_LOCK, wide(tr(TOGGLE_LABELS[0])).as_ptr());
+            AppendMenuW(m, if a.icon_percent { MF_CHECKED } else { 0 }, ID_ICON, wide(tr(TOGGLE_LABELS[1])).as_ptr());
             if a.kseen {
-                AppendMenuW(m, if a.kicon_on { MF_CHECKED } else { 0 }, ID_KICON, wide("Icône du clavier").as_ptr());
+                AppendMenuW(m, if a.kicon_on { MF_CHECKED } else { 0 }, ID_KICON, wide(tx("Keyboard icon", "Icône du clavier")).as_ptr());
             }
-            AppendMenuW(m, if autostart_enabled() { MF_CHECKED } else { 0 }, ID_AUTOSTART, wide(TOGGLE_LABELS[2]).as_ptr());
+            AppendMenuW(m, if autostart_enabled() { MF_CHECKED } else { 0 }, ID_AUTOSTART, wide(tr(TOGGLE_LABELS[2])).as_ptr());
             AppendMenuW(m, MF_SEPARATOR, 0, null());
         }
-        AppendMenuW(m, 0, ID_REFRESH, wide("Actualiser").as_ptr());
-        AppendMenuW(m, 0, ID_QUIT, wide("Quitter").as_ptr());
+        AppendMenuW(m, 0, ID_REFRESH, wide(tx("Refresh", "Actualiser")).as_ptr());
+        AppendMenuW(m, 0, ID_UNINSTALL, wide(tx("Uninstall…", "Désinstaller…")).as_ptr());
+        AppendMenuW(m, 0, ID_QUIT, wide(tx("Quit", "Quitter")).as_ptr());
         let pt = at.unwrap_or_else(|| {
             let mut p = POINT { x: 0, y: 0 };
             GetCursorPos(&mut p);
@@ -1402,6 +1430,7 @@ fn show_menu(hwnd: H, at: Option<POINT>, full: bool) {
                 a.refresh_with(true);
                 a.kbd_send(KCmd::Refresh);
             }
+            ID_UNINSTALL => uninstall::run(hwnd),
             ID_QUIT => {
                 DestroyWindow(hwnd);
             }
@@ -1769,6 +1798,7 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let dump = args.len() > 2 && args[1].starts_with("--dump");
     unsafe {
+        i18n::init();
         gfx::startup();
         if dump && args[1] == "--dump-icons" {
             dump_icons(&args[2]);
@@ -1820,7 +1850,7 @@ fn main() {
             dev_tx: None,
             connected: false,
             dpi_inflight: 0,
-            name: "Souris Razer".into(),
+            name: tx("Razer mouse", "Souris Razer").into(),
             battery: None,
             charging: false,
             online: false,
@@ -1846,7 +1876,7 @@ fn main() {
             toast: toast::Toast::create(hinst),
             view: View::Mouse,
             kdev_tx: None,
-            kname: "Clavier".into(),
+            kname: tx("Keyboard", "Clavier").into(),
             kbattery: None,
             kcharging: false,
             kconnected: false,
@@ -1915,7 +1945,9 @@ fn main() {
                 a.kbattery = Some(49);
                 a.konline = true;
                 a.kconnected = true;
-                a.kedit = args.get(5).and_then(|v| v.parse().ok()).unwrap_or(0);
+                a.kedit = args.get(5).and_then(|v| v.parse().ok()).unwrap_or(0).min(a.profiles.len() - 1);
+                // Fallback profile under its default name, so renders don't depend on the config's language.
+                a.profiles[0].name = profiles::defaults()[0].name.clone();
                 if let Some(h) = args.get(6) {
                     a.hover = match h.as_str() {
                         "profile" => Hit::KProfile,

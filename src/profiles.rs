@@ -1,6 +1,7 @@
 //! Keyboard lighting profiles, switched automatically by the foreground application
-//! (like G HUB's per-game profiles). Profile 0 is "Bureau", used when nothing matches.
+//! (like G HUB's per-game profiles). Profile 0 is the fallback ("Desktop"), used when nothing matches.
 
+use crate::i18n::Tr;
 use crate::logi::Effect;
 use crate::win::*;
 
@@ -12,11 +13,11 @@ pub enum Kind {
     Wave,
 }
 pub const KINDS: [Kind; 4] = [Kind::Off, Kind::Fixed, Kind::Cycle, Kind::Wave];
-pub const KIND_LABELS: [&str; 4] = ["Éteint", "Fixe", "Cycle", "Vague"];
+pub const KIND_LABELS: [Tr; 4] = [("Off", "Éteint"), ("Static", "Fixe"), ("Cycle", "Cycle"), ("Wave", "Vague")];
 
 /// Speed presets: full period of the animation in ms.
 pub const SPEEDS: [u16; 3] = [10_000, 5_000, 2_000];
-pub const SPEED_LABELS: [&str; 3] = ["Lente", "Normale", "Rapide"];
+pub const SPEED_LABELS: [Tr; 3] = [("Slow", "Lente"), ("Normal", "Normale"), ("Fast", "Rapide")];
 
 pub const SWATCHES: [u32; 8] = [0xFFFFFF, 0xFF0000, 0xFF5A00, 0xFFC800, 0x00FF30, 0x00E5FF, 0x0040FF, 0x9000FF];
 
@@ -49,12 +50,12 @@ pub struct Profile {
 const WHITE: Look = Look { kind: Kind::Fixed, color: 0xFFFFFF, speed: 5_000 };
 
 /// First run: only the fallback profile. Per-app profiles are added from the flyout
-/// ("Nouveau profil pour « … »") while the program is in the foreground.
+/// ("New profile for “…”") while the program is in the foreground.
 pub fn defaults() -> Vec<Profile> {
-    vec![Profile { name: "Bureau".into(), rule: String::new(), look: WHITE }]
+    vec![Profile { name: crate::i18n::tx("Desktop", "Bureau").into(), rule: String::new(), look: WHITE }]
 }
 
-/// Profile for a program path (lower-case), 0 = Bureau.
+/// Profile for a program path (lower-case), 0 = the fallback profile.
 pub fn matching(profiles: &[Profile], path: &str) -> usize {
     profiles.iter().enumerate().skip(1).find(|(_, p)| !p.rule.is_empty() && path.contains(&p.rule)).map(|(i, _)| i).unwrap_or(0)
 }
@@ -105,7 +106,7 @@ extern "system" {
 }
 
 /// Shell surfaces that take the focus for a moment (taskbar, tray overflow, Alt+Tab,
-/// Start/Search): they must not switch the keyboard to "Bureau".
+/// Start/Search): they must not switch the keyboard to the fallback profile.
 const TRANSIENT_CLASSES: [&str; 9] = [
     "Shell_TrayWnd",
     "Shell_SecondaryTrayWnd",

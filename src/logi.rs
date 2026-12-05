@@ -211,7 +211,7 @@ pub fn find_keyboard() -> Option<Keyboard> {
             k.dev = dev;
             k.feats.clear();
             if k.feature_index(F_RGB_EFFECTS).is_some() && k.feature_index(F_BATTERY_VOLTAGE).is_some() {
-                k.name = k.read_name().unwrap_or_else(|| "Clavier Logitech".into());
+                k.name = k.read_name().unwrap_or_else(|| "Logitech keyboard".into());
                 k.load_zones();
                 return Some(k);
             }

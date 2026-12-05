@@ -30,7 +30,7 @@ The release executable has a few hidden switches that are handy when working on 
 | `lightgear --dump-bench out.txt` | Timings of the hot paths (rendering, HID commands) |
 | `lightgear --test-notif <percent> [kbd]` | Shows the low-battery alert for that level, then quits after 20 s |
 
-`docs/images/flyout-*.png` are made with `--dump-popup`.
+Set `LIGHTGEAR_LANG=en` or `fr` to force the interface language. `docs/images/flyout-*.png` are made with `--dump-popup` in English.
 
 ## Hardware probe tools
 
@@ -56,5 +56,7 @@ The protocol notes in [`docs/`](docs/) describe everything the app relies on.
 ## Pull requests
 
 - Keep each pull request focused, and describe how you tested it (which device, which connection).
-- User-facing text is in French for now. If you add strings, keep them short and in the same tone. Translation support is welcome.
+- User-facing text exists in English and French: wrap every new string in `tx("English", "Français")` (see `src/i18n.rs`). Keep it short and in the same tone. Other languages are welcome.
 - By contributing, you agree that your contribution is licensed under the project's [GPL-3.0-or-later](LICENSE) licence.
+
+Please follow the [code of conduct](CODE_OF_CONDUCT.md). Security problems go through private reporting, see [SECURITY.md](SECURITY.md).

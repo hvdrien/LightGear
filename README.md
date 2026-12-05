@@ -2,13 +2,13 @@
 
 **A tiny, native Windows 11 tray app for your gaming mouse and keyboard, with no vendor suite needed.**
 
-LightGear replaces Razer Synapse and Logitech G HUB for everyday use: battery, DPI, polling rate, sleep timer, keyboard lighting and per-game lighting profiles. It is one 300 KB executable that uses about 3 MB of RAM and no CPU at idle. It installs no services, has no account and makes no network connections.
+LightGear replaces Razer Synapse and Logitech G HUB for everyday use: battery, DPI, polling rate, sleep timer, keyboard lighting and per-game lighting profiles. It is one 350 KB executable that uses about 3 MB of RAM and no CPU at idle. It installs no services, has no account and makes no network connections.
 
 ![LightGear flyouts: mouse (left) and keyboard (right)](docs/images/flyout-dark.png)
 
 [Version française](README.fr.md)
 
-> **Status:** early (0.x). Tested on one Razer mouse and one Logitech keyboard (see [Supported hardware](#supported-hardware)). The interface is currently in French; an English translation is planned.
+> **Status:** early (0.x). Tested on one Razer mouse and one Logitech keyboard (see [Supported hardware](#supported-hardware)). The interface is in English, or in French when Windows is.
 
 ## Features
 
@@ -21,7 +21,7 @@ LightGear replaces Razer Synapse and Logitech G HUB for everyday use: battery, D
 **Keyboard (Logitech)**
 - Battery level (from the battery voltage) and charging state.
 - Lighting effects: off, fixed colour (8 swatches + the Windows colour picker), colour cycle and wave, with 3 speeds.
-- **Per-app profiles**, like G HUB: the lighting follows the foreground program, with *Bureau* (desktop) as the fallback. A profile can be created for the current game in one click.
+- **Per-app profiles**, like G HUB: the lighting follows the foreground program, with *Desktop* as the fallback. A profile can be created for the current game in one click.
 - **Power saving**, as G HUB did it: the backlight dims after 1 minute without typing, fades out 4 minutes later and comes back on the next key press.
 - Gives lighting control back to the keyboard's on-board effect when LightGear exits.
 
@@ -46,9 +46,11 @@ Device detection is generic: any Razer mouse that speaks the standard Razer prot
 2. Download `lightgear.exe` from the [latest release](../../releases/latest).
 3. Put it in a folder of your own, for example `%LOCALAPPDATA%\Programs\LightGear\`, and run it.
 
-LightGear adds itself to *Start with Windows* on first run. To uninstall, untick *Lancer au démarrage* in the menu, quit, then delete the executable and `%APPDATA%\LightGear\`.
+LightGear adds itself to *Start with Windows* on first run. Its settings live in `%APPDATA%\LightGear\config.txt`.
 
-> The executable is not code-signed yet, so Windows SmartScreen may warn the first time you run it.
+**Uninstall:** right-click either tray icon → *Uninstall…*. This removes the start-up entry, the settings and, if the executable is in `%LOCALAPPDATA%\Programs\LightGear\`, the program itself; the keyboard returns to its built-in lighting.
+
+> **Windows SmartScreen.** The executable is not code-signed yet, so the first launch may show *Windows protected your PC*. Click *More info* → *Run anyway*. Each release lists the SHA-256 of the file so you can check it (`Get-FileHash lightgear.exe`).
 
 ## What you give up compared with the vendor apps
 

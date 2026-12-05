@@ -34,6 +34,25 @@ jobs:
           $hash = (Get-FileHash target/release/lightgear.exe -Algorithm SHA256).Hash.ToLower()
           "$hash  lightgear.exe" | Out-File -Encoding ascii target/release/lightgear.exe.sha256
 
+      - name: Release notes
+        shell: pwsh
+        run: |
+          # This version's section of CHANGELOG.md, then the checksum and the SmartScreen note.
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $lines = Get-Content CHANGELOG.md
+          $start = [array]::FindIndex([string[]]$lines, [Predicate[string]] { param($l) $l.StartsWith("## [$version]") })
+          if ($start -lt 0) { throw "CHANGELOG.md has no section for $version" }
+          $end = [array]::FindIndex([string[]]$lines, $start + 1, [Predicate[string]] { param($l) $l -match '^## |^\[[^\]]+\]: ' })
+          if ($end -lt 0) { $end = $lines.Count }
+          $hash = (Get-Content target/release/lightgear.exe.sha256).Split(' ')[0]
+          $notes = @($lines[($start + 1)..($end - 1)]) + @(
+            "### Download",
+            "``lightgear.exe``, SHA-256 ``$hash``.",
+            "",
+            "The executable is not code-signed yet: on first launch Windows SmartScreen may show *Windows protected your PC*. Click *More info* → *Run anyway*."
+          )
+          $notes -join "`n" | Out-File -Encoding utf8 notes.md
+
       - name: Publish
         shell: pwsh
         env:
@@ -41,4 +60,4 @@ jobs:
         run: |
           gh release create $env:GITHUB_REF_NAME `
             target/release/lightgear.exe target/release/lightgear.exe.sha256 `
-            --title "LightGear $env:GITHUB_REF_NAME" --generate-notes
+            --title "LightGear $env:GITHUB_REF_NAME" --notes-file notes.md

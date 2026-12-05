@@ -41,6 +41,9 @@ The workers wake up only on a command, on a device report, or when a fade-out is
 | `logi.rs` | Logitech HID++ 2.0: discovery behind a receiver, feature table, commands, notifications |
 | `kworker.rs` | Keyboard thread and power saving |
 | `profiles.rs` | Lighting profiles, foreground-program detection (`SetWinEventHook`) |
+| `i18n.rs` | Interface language (English, or French when Windows is), picked once at start-up |
+| `uninstall.rs` | *Uninstall…* menu item: start-up entry, settings, shortcut and install folder |
+| `../build.rs` | Writes the Windows resources (icon, version information, manifest) as a `.res` file for the linker, without a resource compiler |
 
 ## Rendering
 

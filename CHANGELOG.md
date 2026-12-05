@@ -23,6 +23,9 @@ First public version.
 - One process with two independent tray icons and a native Windows 11 flyout.
 - Always-on-top low-battery alerts (20 / 10 / 5 %) that still show in Do Not Disturb.
 - Start with Windows.
+- *Uninstall…* in the tray menus: removes the start-up entry, the settings and the installed program.
+- Interface in English, or in French when Windows is.
+- Application icon, version information and manifest embedded in the executable.
 
 [Unreleased]: ../../compare/v0.1.0...HEAD
 [0.1.0]: ../../releases/tag/v0.1.0
